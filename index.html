@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#070d17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="som.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
+<title>som. — Minha Música</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#060b14;
+  --bg-deep:#08111f;
+  --panel:#0c1626;
+  --panel2:#111f35;
+  --line:rgba(148,210,255,.12);
+  --line-strong:rgba(56,217,245,.28);
+  --muted:#8ba4c2;
+  --text:#ecf5ff;
+  --accent:#38d9f5;
+  --accent2:#7cc4ff;
+  --ice:#d8f3ff;
+  --glass:rgba(10,19,34,.84);
+}
+*{box-sizing:border-box;max-width:100%}
+html,body{
+  margin:0;
+  padding:0;
+  width:100%;
+  max-width:100vw;
+  overflow-x:hidden;
+  background:
+    radial-gradient(ellipse at 10% -8%,rgba(24,84,132,.36) 0,transparent 42%),
+    radial-gradient(ellipse at 95% 4%,rgba(16,118,148,.24) 0,transparent 38%),
+    var(--bg);
+  color:var(--text);
+  font:13px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  min-height:100vh;
+}
+button,input{font:inherit}
+button{
+  border:0;
+  cursor:pointer;
+  color:inherit;
+  transition:background .16s ease,transform .12s ease,border-color .16s ease,color .16s ease,opacity .16s ease;
+}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Layout principal compacto e sem overflow horizontal */
+.app{
+  display:grid;
+  grid-template-columns:214px minmax(0,1fr);
+  gap:8px;
+  padding:8px;
+  height:calc(100vh - 96px);
+  min-height:420px;
+  width:100%;
+  max-width:100vw;
+  overflow:hidden;
+}
+.sidebar,.main{
+  background:var(--glass);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--line);
+  border-radius:14px;
+  min-height:0;
+  min-width:0;
+  overflow-x:hidden;
+}
+
+/* Barra lateral refinada */
+.sidebar{
+  padding:14px 10px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.brand{
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:-.5px;
+  padding:2px 8px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  color:var(--ice);
+}
+.brand span{color:var(--accent)}
+.nav{display:grid;gap:2px}
+.nav button,.side-action{
+  background:transparent;
+  text-align:left;
+  padding:7px 9px;
+  border-radius:8px;
+  color:#a8bfd9;
+  display:flex;
+  gap:9px;
+  align-items:center;
+  font-weight:600;
+  font-size:12.5px;
+  min-width:0;
+}
+.nav button:hover,.nav button.active,.side-action:hover{
+  background:rgba(124,196,255,.1);
+  color:#fff;
+}
+.nav button.active{
+  color:var(--accent);
+  background:rgba(56,217,245,.13);
+}
+.nav .ico{
+  width:16px;
+  text-align:center;
+  font-size:13px;
+  flex:none;
+  opacity:.9;
+}
+.side-label{
+  font-size:9.5px;
+  text-transform:uppercase;
+  letter-spacing:1.3px;
+  color:#6c86a6;
+  padding:0 9px;
+  margin-bottom:4px;
+  font-weight:700;
+}
+.playlist-wrap{
+  display:flex;
+  flex-direction:column;
+  min-height:50px;
+  flex:1;
+  overflow:hidden;
+}
+.playlist-nav{
+  overflow-y:auto;
+  overflow-x:hidden;
+  min-height:50px;
+  padding-right:2px;
+}
+.playlist-nav button{
+  width:100%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.sidebar-bottom{
+  margin-top:auto;
+  display:grid;
+  gap:3px;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+}
+.side-action{font-size:12px}
+
+/* Área principal com rolagem apenas vertical */
+.main{
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:16px 18px 24px;
+  position:relative;
+}
+.topline{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:14px;
+  min-width:0;
+}
+.crumb{
+  color:var(--muted);
+  font-size:11px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-weight:650;
+  letter-spacing:.3px;
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.top-actions{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  flex:none;
+}
+.icon-btn,.ghost-btn{
+  background:rgba(124,196,255,.07);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:5px 10px;
+  color:#cde3fa;
+  font-weight:600;
+  font-size:11.5px;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+}
+.icon-btn:hover,.ghost-btn:hover{
+  background:rgba(124,196,255,.15);
+  border-color:rgba(124,196,255,.26);
+}
+.ghost-btn.active{
+  border-color:var(--line-strong);
+  color:var(--accent);
+  background:rgba(56,217,245,.12);
+}
+
+/* Cabeçalho compacto da tela inicial (Biblioteca) */
+.library-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:14px 16px;
+  margin-bottom:16px;
+  border-radius:13px;
+  background:linear-gradient(135deg,rgba(19,43,72,.78),rgba(11,24,43,.84));
+  border:1px solid var(--line);
+}
+.library-banner-text{min-width:0}
+.eyebrow{
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:1.4px;
+  color:var(--accent2);
+  font-weight:700;
+}
+.library-banner h1{
+  font-size:20px;
+  line-height:1.15;
+  letter-spacing:-.5px;
+  margin:3px 0 2px;
+  color:#fff;
+}
+.library-banner p{
+  margin:0;
+  font-size:12px;
+  color:var(--muted);
+}
+.library-banner-actions{
+  display:flex;
+  gap:7px;
+  flex:none;
+}
+
+/* Botões compactos */
+.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#041320;
+  border-radius:999px;
+  padding:10px 16px;
+  font-weight:750;
+  font-size:12px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.primary:hover{
+  filter:brightness(1.07);
+  transform:translateY(-1px);
+}
+.secondary{
+  background:rgba(124,196,255,.1);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:6px 12px;
+  font-weight:650;
+  font-size:12px;
+  color:var(--ice);
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.secondary:hover{
+  background:rgba(124,196,255,.18);
+  border-color:rgba(124,196,255,.28);
+}
+
+.section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:4px 0 10px;
+  gap:8px;
+}
+.section-head h2{
+  font-size:14px;
+  margin:0;
+  letter-spacing:-.2px;
+  color:var(--ice);
+}
+.muted{color:var(--muted);font-size:11.5px}
+
+/* Lista vertical de playlists: EXATAMENTE UMA PLAYLIST POR LINHA */
+.playlist-rows{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  width:100%;
+}
+.pl-row{
+  width:100%;
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto 22px;
+  align-items:center;
+  gap:11px;
+  padding:7px 11px;
+  border-radius:10px;
+  background:rgba(15,29,50,.66);
+  border:1px solid var(--line);
+  text-align:left;
+  min-width:0;
+}
+.pl-row:hover{
+  background:rgba(28,54,88,.78);
+  border-color:var(--line-strong);
+  transform:translateX(2px);
+}
+.pl-row-art{
+  width:42px;
+  height:42px;
+  border-radius:8px;
+  background:linear-gradient(135deg,#17375c,#0d2038);
+  border:1px solid rgba(124,196,255,.16);
+  display:grid;
+  place-items:center;
+  font-size:17px;
+  color:var(--accent);
+  overflow:hidden;
+  flex:none;
+}
+.pl-row-art img{width:100%;height:100%;object-fit:cover}
+.pl-row-info{
+  min-width:0;
+  overflow:hidden;
+}
+.pl-row-info strong{
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  color:#f2f8ff;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pl-row-info span{
+  display:block;
+  font-size:11.5px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pl-row-badge{
+  font-size:11px;
+  font-weight:650;
+  color:var(--accent2);
+  background:rgba(56,217,245,.1);
+  border:1px solid rgba(56,217,245,.2);
+  padding:3px 9px;
+  border-radius:999px;
+  white-space:nowrap;
+  flex:none;
+}
+.pl-row-arrow{
+  color:var(--muted);
+  font-size:14px;
+  text-align:right;
+  transition:transform .16s ease,color .16s ease;
+}
+.pl-row:hover .pl-row-arrow{
+  color:var(--accent);
+  transform:translateX(2px);
+}
+
+/* Tela própria da Playlist */
+.playlist-screen{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  animation:fadeInView .18s ease;
+}
+@keyframes fadeInView{
+  from{opacity:.55;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.playlist-nav-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.back-lib-btn{
+  background:rgba(124,196,255,.1);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:5px 11px;
+  font-size:11.5px;
+  font-weight:650;
+  color:var(--ice);
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+.back-lib-btn:hover{
+  background:rgba(56,217,245,.16);
+  border-color:var(--line-strong);
+  color:#fff;
+}
+.quick-switcher{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.pill-tab{
+  background:rgba(14,27,46,.72);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:4px 10px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.pill-tab:hover{color:#fff;border-color:rgba(124,196,255,.3)}
+.pill-tab.active{
+  background:rgba(56,217,245,.16);
+  border-color:var(--line-strong);
+  color:var(--accent);
+}
+
+.playlist-header{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:14px 16px;
+  border-radius:14px;
+  background:linear-gradient(135deg,rgba(20,46,78,.82),rgba(10,22,40,.88));
+  border:1px solid var(--line);
+  min-width:0;
+}
+.hero-cover{
+  width:108px;
+  height:108px;
+  flex:none;
+  border-radius:12px;
+  background:linear-gradient(145deg,#19406b,#0d2038);
+  border:1px solid rgba(124,196,255,.2);
+  display:grid;
+  place-items:center;
+  font-size:36px;
+  color:var(--accent);
+  box-shadow:0 10px 26px rgba(2,8,18,.55);
+  overflow:hidden;
+}
+.hero-cover img{width:100%;height:100%;object-fit:cover}
+.hero-meta{
+  min-width:0;
+  flex:1;
+}
+.hero-meta h1{
+  font-size:clamp(20px,3.2vw,28px);
+  line-height:1.12;
+  letter-spacing:-.8px;
+  margin:3px 0 4px;
+  color:#fff;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.hero-meta p{
+  margin:0;
+  font-size:12px;
+  color:var(--muted);
+}
+.hero-buttons{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:11px;
+}
+
+/* Lista de músicas compacta dentro da tela da playlist */
+.song-list{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  width:100%;
+  min-width:0;
+}
+.song-row{
+  display:grid;
+  grid-template-columns:26px 36px minmax(0,1fr) minmax(0,140px) 44px 30px;
+  gap:9px;
+  align-items:center;
+  padding:6px 8px;
+  border-radius:8px;
+  color:#d9e8f8;
+  cursor:pointer;
+  min-width:0;
+  border:1px solid transparent;
+}
+.song-row:hover{
+  background:rgba(124,196,255,.09);
+}
+.song-row.current{
+  background:rgba(56,217,245,.13);
+  border-color:rgba(56,217,245,.26);
+}
+.song-row.current .song-title,.song-row.current .song-num{color:var(--accent)}
+.song-num{
+  color:#7994b5;
+  text-align:center;
+  font-size:11.5px;
+  font-variant-numeric:tabular-nums;
+}
+.song-cover{
+  width:36px;
+  height:36px;
+  object-fit:cover;
+  border-radius:6px;
+  background:#14263f;
+}
+.song-main{min-width:0;overflow:hidden}
+.song-title{
+  font-weight:650;
+  font-size:12.5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.song-sub{
+  font-size:11px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.song-album{
+  font-size:11px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.song-dur{
+  font-size:11px;
+  color:var(--muted);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.row-play{
+  background:transparent;
+  color:var(--accent);
+  font-size:13px;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+}
+.row-play:hover{background:rgba(56,217,245,.18)}
+.empty{
+  padding:28px 16px;
+  text-align:center;
+  font-size:12.5px;
+  color:var(--muted);
+  border:1px dashed rgba(124,196,255,.22);
+  border-radius:12px;
+  background:rgba(11,22,38,.45);
+}
+
+/* Player inferior fixo e compacto */
+.player{
+  position:fixed;
+  z-index:5;
+  left:8px;
+  right:8px;
+  bottom:8px;
+  height:80px;
+  background:rgba(8,16,29,.92);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(124,196,255,.18);
+  border-radius:14px;
+  box-shadow:0 10px 34px rgba(2,7,16,.75);
+  display:grid;
+  grid-template-columns:minmax(150px,1fr) minmax(220px,1.5fr) minmax(90px,1fr);
+  align-items:center;
+  gap:14px;
+  padding:7px 14px;
+  max-width:calc(100vw - 16px);
+  overflow:hidden;
+}
+.playing{display:flex;align-items:center;gap:10px;min-width:0}
+.playing img{
+  width:44px;
+  height:44px;
+  object-fit:cover;
+  border-radius:7px;
+  background:#152740;
+  border:1px solid rgba(124,196,255,.14);
+  flex:none;
+}
+.playing-meta{min-width:0;overflow:hidden}
+.playing-meta strong,.playing-meta span{
+  display:block;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.playing-meta strong{font-size:12.5px;color:#f3f9ff}
+.playing-meta span{font-size:11px;color:var(--muted)}
+.player-center{display:grid;gap:3px;justify-items:center;min-width:0}
+.controls{display:flex;align-items:center;gap:11px}
+.ctrl{
+  background:transparent;
+  color:#b6cde6;
+  font-size:13px;
+  padding:3px 6px;
+  border-radius:7px;
+}
+.ctrl:hover{color:#fff;background:rgba(124,196,255,.12)}
+.ctrl.main-play{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#041320;
+  font-size:12px;
+  font-weight:800;
+  display:grid;
+  place-items:center;
+  padding:0;
+}
+.ctrl.main-play:hover{transform:scale(1.06);filter:brightness(1.08)}
+.progress{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:10px;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+input[type=range]{accent-color:var(--accent);width:100%;cursor:pointer;height:4px}
+.volume{display:flex;align-items:center;gap:7px;justify-content:flex-end;font-size:12px;color:var(--muted)}
+.volume input{max-width:92px}
+.mobile-menu{display:none}
+
+/* Modais compactos e proporcionais */
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(3,8,16,.76);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  z-index:20;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+  overflow-x:hidden;
+}
+.modal-backdrop.open{display:flex}
+.modal{
+  width:min(540px,100%);
+  max-height:86vh;
+  overflow-y:auto;
+  overflow-x:hidden;
+  background:#0d1829;
+  border:1px solid rgba(124,196,255,.22);
+  border-radius:15px;
+  padding:16px 18px;
+  box-shadow:0 20px 60px rgba(0,5,14,.85);
+}
+.modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+  gap:8px;
+}
+.modal h2{margin:0;font-size:16px;letter-spacing:-.3px;color:var(--ice)}
+.close{
+  background:rgba(124,196,255,.12);
+  border-radius:50%;
+  width:28px;
+  height:28px;
+  font-size:15px;
+  display:grid;
+  place-items:center;
+  flex:none;
+}
+.close:hover{background:rgba(56,217,245,.22);color:#fff}
+
+/* Botões grandes de backup ZIP no início de Gerenciar Músicas */
+.zip-hero-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:2px 0 14px;
+}
+.zip-big-btn{
+  padding:12px 14px;
+  border-radius:11px;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.3px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  border:1px solid var(--line);
+  box-shadow:0 6px 18px rgba(2,8,18,.4);
+}
+.zip-big-btn.import-zip{
+  background:linear-gradient(135deg,#152946,#0f1e35);
+  color:var(--ice);
+  border-color:rgba(124,196,255,.28);
+}
+.zip-big-btn.import-zip:hover{
+  background:linear-gradient(135deg,#1b3559,#132642);
+  border-color:var(--accent);
+}
+.zip-big-btn.export-zip{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#041320;
+  border-color:var(--accent);
+}
+.zip-big-btn.export-zip:hover{
+  filter:brightness(1.07);
+}
+.zip-ico{font-size:15px;line-height:1}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:grid;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:11.5px;color:#9bb3cf;font-weight:600}
+.field input[type="text"],.field input:not([type]){
+  width:100%;
+  background:#08101d;
+  border:1px solid rgba(124,196,255,.18);
+  border-radius:8px;
+  padding:8px 10px;
+  font-size:12.5px;
+  color:#fff;
+}
+.field input[type="file"]{
+  width:100%;
+  background:#08101d;
+  border:1px dashed rgba(124,196,255,.26);
+  border-radius:8px;
+  padding:7px 9px;
+  font-size:12px;
+  color:#c2d7ef;
+}
+.chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.chip{
+  background:rgba(124,196,255,.09);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:3px 9px;
+  font-size:11px;
+  color:#cbe0f7;
+}
+.chip:hover{background:rgba(56,217,245,.18);border-color:var(--line-strong);color:#fff}
+
+.modal-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  justify-content:flex-end;
+  margin-top:14px;
+}
+.danger-btn{
+  background:rgba(255,92,114,.14);
+  border:1px solid rgba(255,92,114,.32);
+  color:#ff94a2;
+  border-radius:999px;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:650;
+  margin-right:auto;
+}
+.danger-btn:hover{background:rgba(255,92,114,.25)}
+
+.manage-list{display:grid;gap:6px}
+.manage-item{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:rgba(16,31,54,.65);
+  border:1px solid var(--line);
+  padding:7px 9px;
+  border-radius:9px;
+  min-width:0;
+}
+.manage-item.disabled-song{opacity:.52}
+.manage-item img{
+  width:38px;
+  height:38px;
+  border-radius:6px;
+  object-fit:cover;
+  background:#172b47;
+  flex:none;
+}
+.manage-item .grow{min-width:0;flex:1;overflow:hidden}
+.manage-item strong,.manage-item small{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.manage-item strong{font-size:12.5px}
+.manage-item small{color:var(--muted);font-size:11px;margin-top:1px}
+.manage-actions{display:flex;align-items:center;gap:5px;flex:none}
+.toggle-pill{
+  background:rgba(124,196,255,.09);
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:5px 8px;
+  font-size:10.5px;
+  font-weight:700;
+  color:#9bb3cf;
+}
+.toggle-pill.on{
+  background:rgba(56,217,245,.15);
+  border-color:var(--line-strong);
+  color:var(--accent);
+}
+.edit-icon{
+  background:rgba(124,196,255,.11);
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:5px 8px;
+  font-size:12.5px;
+}
+.edit-icon:hover{background:rgba(56,217,245,.2);border-color:var(--line-strong)}
+.del-icon{
+  background:rgba(255,92,114,.12);
+  border:1px solid rgba(255,92,114,.28);
+  color:#ff94a2;
+  border-radius:7px;
+  padding:5px 8px;
+  font-size:12.5px;
+}
+.del-icon:hover{background:rgba(255,92,114,.24)}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}
+.stat-card{
+  background:rgba(16,31,54,.68);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px;
+}
+.stat-card b{display:block;font-size:18px;color:var(--accent)}
+.stat-card span{color:var(--muted);font-size:11px}
+.stats-table{width:100%;border-collapse:collapse}
+.stats-table td,.stats-table th{
+  text-align:left;
+  padding:7px 6px;
+  border-bottom:1px solid var(--line);
+  font-size:11.5px;
+}
+.stats-table th{color:var(--muted);font-weight:700}
+
+@media(max-width:760px){
+  .app{
+    grid-template-columns:1fr;
+    padding:6px;
+    height:calc(100vh - 108px);
+  }
+  .sidebar{display:none}
+  .sidebar.mobile-open{
+    display:flex;
+    position:fixed;
+    inset:6px 6px 110px 6px;
+    z-index:18;
+    box-shadow:0 20px 60px rgba(0,4,12,.9);
+  }
+  .main{padding:12px 12px 20px}
+  .mobile-menu{display:inline-flex}
+  .library-banner{flex-direction:column;align-items:flex-start;padding:12px}
+  .playlist-header{gap:12px;padding:12px}
+  .hero-cover{width:78px;height:78px;font-size:28px}
+  .hero-meta h1{font-size:19px}
+  .song-row{grid-template-columns:22px 34px minmax(0,1fr) 38px 28px;gap:7px}
+  .song-album{display:none}
+  .player{
+    left:6px;
+    right:6px;
+    bottom:6px;
+    height:98px;
+    max-width:calc(100vw - 12px);
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:5px;
+    padding:10px 12px;
+  }
+  .playing img{width:38px;height:38px}
+  .player-center{
+    grid-column:1/-1;
+    grid-row:2;
+    display:flex;
+    flex-direction:column-reverse;
+    gap:2px;
+  }
+  .controls{gap:16px}
+  .volume{display:none}
+  .form-grid{grid-template-columns:1fr}
+  .field.full{grid-column:auto}
+  .zip-hero-actions{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">som<span>.</span></div>
+    <nav class="nav">
+      <button class="active" id="navHome"><span class="ico">⌂</span> Biblioteca</button>
+      <button id="navAll"><span class="ico">♫</span> Todas</button>
+    </nav>
+    <div class="playlist-wrap">
+      <div class="side-label">Suas playlists</div>
+      <nav class="nav playlist-nav" id="playlistNav"></nav>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="side-action" id="addOpen"><span>＋</span> Adicionar música</button>
+      <button class="side-action" id="manageOpen"><span>☷</span> Gerenciar músicas</button>
+      <button class="side-action" id="statsOpen"><span>▥</span> Estatísticas</button>
+    </div>
+  </aside>
+
+  <main class="main" id="mainArea">
+    <div class="topline">
+      <div class="crumb">
+        <button class="icon-btn mobile-menu" id="mobileMenuBtn" title="Menu">☰</button>
+        <button class="icon-btn mobile-menu" id="mobileAdd" title="Adicionar música">＋</button>
+        <span id="crumbPath">SUA BIBLIOTECA / PLAYLISTS</span>
+      </div>
+      <div class="top-actions">
+        <button class="ghost-btn active" id="shuffleBtn" title="Alternar ordem inteligente">⤨ Inteligente</button>
+        <button class="icon-btn" id="manageTop" title="Gerenciar músicas">☷ Gerenciar</button>
+      </div>
+    </div>
+
+    <!-- TELA 1: BIBLIOTECA (LISTA VERTICAL DE PLAYLISTS - UMA POR LINHA) -->
+    <div id="libraryScreen">
+      <section class="library-banner">
+        <div class="library-banner-text">
+          <div class="eyebrow">SUA COLEÇÃO</div>
+          <h1>Playlists</h1>
+          <p id="librarySummary">0 playlists · 0 músicas cadastradas</p>
+        </div>
+        <div class="library-banner-actions">
+          <button class="primary" id="addTop">＋ Adicionar música</button>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h2>Todas as playlists</h2>
+        <span class="muted" id="playlistCount">0 playlists</span>
+      </div>
+      <div class="playlist-rows" id="playlistRows"></div>
+    </div>
+
+    <!-- TELA 2: TELA PRÓPRIA DA PLAYLIST SELECIONADA -->
+    <div id="playlistScreen" class="playlist-screen" style="display:none">
+      <div class="playlist-nav-bar">
+        <button type="button" class="back-lib-btn" id="backToLibraryBtn">← Voltar para playlists</button>
+        <div class="quick-switcher" id="quickSwitcher"></div>
+      </div>
+
+      <section class="playlist-header">
+        <div class="hero-cover" id="heroCover">♫</div>
+        <div class="hero-meta">
+          <div class="eyebrow">PLAYLIST</div>
+          <h1 id="viewTitle">Todas</h1>
+          <p id="viewDesc">0 músicas</p>
+          <div class="hero-buttons">
+            <button type="button" class="primary" id="playView">▶ Reproduzir</button>
+            <button type="button" class="secondary" id="playShuffleView">⤨ Reprodução aleatória</button>
+            <button type="button" class="secondary" id="addInPlaylist">＋ Adicionar</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h2 id="listHeading">Músicas da playlist</h2>
+        <span class="muted" id="songCount">0 faixas</span>
+      </div>
+      <div class="song-list" id="songList"></div>
+    </div>
+  </main>
+</div>
+
+<footer class="player">
+  <div class="playing">
+    <img id="playerCover" alt="">
+    <div class="playing-meta">
+      <strong id="nowName">Nada tocando</strong>
+      <span id="nowArtist">Escolha uma música</span>
+    </div>
+  </div>
+  <div class="player-center">
+    <div class="controls">
+      <button class="ctrl" id="prevBtn" title="Música anterior">⏮</button>
+      <button class="ctrl" id="backBtn" title="Voltar 10 segundos">−10s</button>
+      <button class="ctrl main-play" id="playPause" title="Reproduzir / Pausar">▶</button>
+      <button class="ctrl" id="forwardBtn" title="Avançar 10 segundos">+10s</button>
+      <button class="ctrl" id="nextBtn" title="Próxima música">⏭</button>
+    </div>
+    <div class="progress">
+      <span id="elapsed">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span id="duration">0:00</span>
+    </div>
+  </div>
+  <div class="volume">
+    <span>🔊</span>
+    <input type="range" id="volume" min="0" max="1" step=".01" value=".85">
+  </div>
+  <audio id="audio" preload="metadata"></audio>
+</footer>
+
+<!-- MODAL ADICIONAR MÚSICA -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Adicionar música</h2>
+      <button class="close" data-close="addModal">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="fileInput">Arquivo de áudio *</label>
+        <input type="file" id="fileInput" accept="audio/*">
+      </div>
+      <div class="field full">
+        <label for="coverInput">Capa da música (opcional)</label>
+        <input type="file" id="coverInput" accept="image/*">
+      </div>
+      <div class="field">
+        <label for="nameInput">Nome da música</label>
+        <input type="text" id="nameInput" placeholder="Ex.: Midnight City">
+      </div>
+      <div class="field">
+        <label for="artistInput">Artista</label>
+        <input type="text" id="artistInput" placeholder="Ex.: M83">
+      </div>
+      <div class="field full">
+        <label for="categoryInput">Playlists / categorias (separe por vírgula ou clique abaixo)</label>
+        <input type="text" id="categoryInput" placeholder="Ex.: Indie, Favoritas, Treino">
+        <div class="chip-row" id="addCategoryChips"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" data-close="addModal">Cancelar</button>
+      <button class="primary" id="addBtn">Adicionar à biblioteca</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GERENCIAR MÚSICAS -->
+<div class="modal-backdrop" id="manageModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Gerenciar músicas</h2>
+      <button class="close" data-close="manageModal">×</button>
+    </div>
+
+    <div class="zip-hero-actions">
+      <button type="button" class="zip-big-btn import-zip" id="importBtn">
+        <span class="zip-ico">⇧</span> IMPORTAR ZIP
+      </button>
+      <button type="button" class="zip-big-btn export-zip" id="exportBtn">
+        <span class="zip-ico">⇩</span> EXPORTAR ZIP
+      </button>
+    </div>
+    <input type="file" id="importFile" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+
+    <div class="section-head">
+      <h2>Músicas cadastradas</h2>
+      <span class="muted" id="manageCount">0 faixas</span>
+    </div>
+    <div class="manage-list" id="manageList"></div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR MÚSICA -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Editar música</h2>
+      <button class="close" data-close="editModal">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="editName">Nome da música</label>
+        <input type="text" id="editName">
+      </div>
+      <div class="field full">
+        <label for="editArtist">Artista</label>
+        <input type="text" id="editArtist">
+      </div>
+      <div class="field full">
+        <label for="editCategory">Playlists / categorias (separe por vírgula)</label>
+        <input type="text" id="editCategory">
+        <div class="chip-row" id="editCategoryChips"></div>
+      </div>
+      <div class="field full">
+        <label for="editCover">Trocar capa (opcional)</label>
+        <input type="file" id="editCover" accept="image/*">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="danger-btn" id="deleteBtn">Remover música</button>
+      <button class="secondary" data-close="editModal">Cancelar</button>
+      <button class="primary" id="saveEditBtn">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ESTATÍSTICAS -->
+<div class="modal-backdrop" id="statsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Estatísticas</h2>
+      <button class="close" data-close="statsModal">×</button>
+    </div>
+    <div id="statsContent"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+const library = [];
+let db = null;
+// screenMode: 'library' (lista de playlists) | 'playlist' (tela própria da playlist)
+let screenMode = 'library';
+let activePlaylist = 'all';
+let currentSongId = null;
+let playHistoryStack = [];
+let cyclePlayedIds = new Set();
+let editingIndex = null;
+let smartShuffle = true;
+let currentObjectUrl = null;
+const coverUrls = new WeakMap();
+const durationsMap = new Map();
+
+const stats = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('somStats') || '{}');
+  } catch (_) {
+    return {};
+  }
+})();
+
+function persistStats() {
+  try {
+    localStorage.setItem('somStats', JSON.stringify(stats));
+  } catch (err) {
+    console.warn('Não foi possível salvar estatísticas:', err);
+  }
+}
+
+function makeFallbackId(song, idx = 0) {
+  return `song-${idx}-${song.name || 'faixa'}-${song.artist || 'artista'}`;
+}
+
+function ensureSongId(song, idx = 0) {
+  if (!song._id) {
+    song._id = makeFallbackId(song, idx);
+  }
+  return song._id;
+}
+
+function getStats(song) {
+  const id = ensureSongId(song);
+  if (!stats[id]) {
+    stats[id] = { selected: 0, completed: 0, skipped: 0, plays: 0 };
+  }
+  if (typeof stats[id].plays !== 'number') {
+    stats[id].plays = stats[id].selected || 0;
+  }
+  return stats[id];
+}
+
+function fmt(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  return Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+}
+
+function coverUrl(song) {
+  if (!song || !song.cover) return '';
+  if (!coverUrls.has(song)) {
+    try {
+      coverUrls.set(song, URL.createObjectURL(song.cover));
+    } catch (_) {
+      return '';
+    }
+  }
+  return coverUrls.get(song);
+}
+
+/* Carrega duração real dos arquivos de áudio sob demanda sem pesar */
+function probeDuration(song) {
+  if (!song || !song.file || durationsMap.has(song._id)) return;
+  durationsMap.set(song._id, null);
+  try {
+    const tempAudio = document.createElement('audio');
+    tempAudio.preload = 'metadata';
+    const url = URL.createObjectURL(song.file);
+    tempAudio.onloadedmetadata = () => {
+      if (Number.isFinite(tempAudio.duration) && tempAudio.duration > 0) {
+        durationsMap.set(song._id, tempAudio.duration);
+        const el = document.querySelector(`[data-dur-id="${CSS.escape(song._id)}"]`);
+        if (el) el.textContent = fmt(tempAudio.duration);
+      }
+      URL.revokeObjectURL(url);
+    };
+    tempAudio.onerror = () => {
+      URL.revokeObjectURL(url);
+    };
+    tempAudio.src = url;
+  } catch (_) {}
+}
+
+/* =========================================================
+   ARMAZENAMENTO INDEXEDDB — COMPATIBILIDADE TOTAL
+   Mantém exatamente o banco "musicDB" e store "songs"
+========================================================= */
+function saveAll() {
+  if (!db) return;
+  try {
+    const tx = db.transaction('songs', 'readwrite');
+    const store = tx.objectStore('songs');
+    store.clear();
+    library.forEach(s => {
+      const record = { ...s };
+      delete record._id;
+      store.add(record);
+    });
+    tx.oncomplete = () => {
+      syncIdsFromStore();
+    };
+  } catch (err) {
+    console.error('Erro ao salvar no IndexedDB:', err);
+  }
+}
+
+function syncIdsFromStore() {
+  if (!db) return;
+  try {
+    const tx = db.transaction('songs', 'readonly');
+    const req = tx.objectStore('songs').getAll();
+    req.onsuccess = () => {
+      const rows = req.result || [];
+      library.forEach((s, i) => {
+        if (!s._id) {
+          s._id = (rows[i] && rows[i]._id) || makeFallbackId(s, i);
+        }
+      });
+    };
+  } catch (_) {}
+}
+
+function openMusicDatabase() {
+  const req = indexedDB.open('musicDB');
+  req.onupgradeneeded = e => {
+    const d = e.target.result;
+    if (!d.objectStoreNames.contains('songs')) {
+      d.createObjectStore('songs', { autoIncrement: true });
+    }
+  };
+  req.onsuccess = e => {
+    db = e.target.result;
+    if (!db.objectStoreNames.contains('songs')) {
+      const nextVersion = db.version + 1;
+      db.close();
+      const upReq = indexedDB.open('musicDB', nextVersion);
+      upReq.onupgradeneeded = ev => {
+        const d = ev.target.result;
+        if (!d.objectStoreNames.contains('songs')) {
+          d.createObjectStore('songs', { autoIncrement: true });
+        }
+      };
+      upReq.onsuccess = ev => {
+        db = ev.target.result;
+        loadExistingSongs();
+      };
+      return;
+    }
+    loadExistingSongs();
+  };
+  req.onerror = e => {
+    console.error('Erro ao abrir IndexedDB musicDB:', e.target.error);
+    renderAll();
+  };
+}
+
+function loadExistingSongs() {
+  if (!db) return;
+  const tx = db.transaction('songs', 'readonly');
+  const req = tx.objectStore('songs').getAll();
+  req.onsuccess = () => {
+    library.length = 0;
+    (req.result || []).forEach((s, i) => {
+      if (!s || typeof s !== 'object') return;
+      if (!Array.isArray(s.categories) || !s.categories.length) {
+        s.categories = s.category ? [String(s.category)] : ['Geral'];
+      }
+      if ('category' in s) delete s.category;
+      if (s.enabled === undefined) s.enabled = true;
+      s._id = s._id || makeFallbackId(s, i);
+      library.push(s);
+    });
+    renderAll();
+  };
+  req.onerror = err => {
+    console.error('Erro ao carregar músicas existentes:', err);
+    renderAll();
+  };
+}
+
+openMusicDatabase();
+
+/* =========================================================
+   NAVEGAÇÃO ENTRE BIBLIOTECA E TELA PRÓPRIA DA PLAYLIST
+========================================================= */
+function categories() {
+  const names = new Set();
+  library.forEach(s => {
+    const cats = Array.isArray(s.categories) && s.categories.length ? s.categories : ['Geral'];
+    cats.forEach(c => {
+      const clean = String(c || '').trim();
+      if (clean && clean.toLowerCase() !== 'todas') names.add(clean);
+    });
+  });
+  return [...names].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+function songsInPlaylist(plId) {
+  return library.filter(s => {
+    if (s.enabled === false) return false;
+    if (plId === 'all') return true;
+    return Array.isArray(s.categories) && s.categories.includes(plId);
+  });
+}
+
+function visibleSongs() {
+  return songsInPlaylist(activePlaylist);
+}
+
+function openLibraryScreen() {
+  screenMode = 'library';
+  $('sidebar').classList.remove('mobile-open');
+  $('mainArea').scrollTop = 0;
+  renderAll();
+}
+
+function openPlaylistScreen(plId) {
+  if (activePlaylist !== plId) {
+    cyclePlayedIds.clear();
+  }
+  activePlaylist = plId;
+  screenMode = 'playlist';
+  $('sidebar').classList.remove('mobile-open');
+  $('mainArea').scrollTop = 0;
+  renderAll();
+}
+
+function renderNav() {
+  const nav = $('playlistNav');
+  nav.innerHTML = '';
+
+  $('navHome').classList.toggle('active', screenMode === 'library');
+  $('navAll').classList.toggle('active', screenMode === 'playlist' && activePlaylist === 'all');
+
+  categories().forEach(cat => {
+    const b = document.createElement('button');
+    b.className = (screenMode === 'playlist' && activePlaylist === cat) ? 'active' : '';
+    b.innerHTML = '<span class="ico">▤</span>';
+    b.append(document.createTextNode(cat));
+    b.onclick = () => openPlaylistScreen(cat);
+    nav.append(b);
+  });
+}
+
+/* Renderiza uma playlist por linha na tela Biblioteca */
+function renderPlaylistRows() {
+  const container = $('playlistRows');
+  const cats = categories();
+  const enabledAll = songsInPlaylist('all');
+
+  const items = [
+    {
+      id: 'all',
+      title: 'Todas',
+      subtitle: 'Todas as músicas habilitadas da biblioteca',
+      count: enabledAll.length,
+      coverSong: enabledAll.find(s => s.cover) || null,
+      icon: '♫'
+    },
+    ...cats.map(cat => {
+      const tracks = songsInPlaylist(cat);
+      return {
+        id: cat,
+        title: cat,
+        subtitle: 'Playlist personalizada',
+        count: tracks.length,
+        coverSong: tracks.find(s => s.cover) || null,
+        icon: '▤'
+      };
+    })
+  ];
+
+  $('playlistCount').textContent = `${items.length} ${items.length === 1 ? 'playlist' : 'playlists'}`;
+  $('librarySummary').textContent = `${items.length} ${items.length === 1 ? 'playlist' : 'playlists'} · ${enabledAll.length} ${enabledAll.length === 1 ? 'música ativa' : 'músicas ativas'}`;
+  container.innerHTML = '';
+
+  items.forEach(item => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'pl-row';
+
+    const art = document.createElement('div');
+    art.className = 'pl-row-art';
+    const url = item.coverSong ? coverUrl(item.coverSong) : '';
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = item.title;
+      art.append(img);
+    } else {
+      art.textContent = item.icon;
+    }
+
+    const info = document.createElement('div');
+    info.className = 'pl-row-info';
+    const title = document.createElement('strong');
+    title.textContent = item.title;
+    const sub = document.createElement('span');
+    sub.textContent = item.subtitle;
+    info.append(title, sub);
+
+    const badge = document.createElement('span');
+    badge.className = 'pl-row-badge';
+    badge.textContent = `${item.count} ${item.count === 1 ? 'música' : 'músicas'}`;
+
+    const arrow = document.createElement('span');
+    arrow.className = 'pl-row-arrow';
+    arrow.textContent = '›';
+
+    row.append(art, info, badge, arrow);
+    row.onclick = () => openPlaylistScreen(item.id);
+    container.append(row);
+  });
+}
+
+function renderQuickSwitcher() {
+  const bar = $('quickSwitcher');
+  bar.innerHTML = '';
+  const allCats = ['all', ...categories()];
+  allCats.forEach(id => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill-tab' + (activePlaylist === id ? ' active' : '');
+    btn.textContent = id === 'all' ? 'Todas' : id;
+    btn.onclick = () => openPlaylistScreen(id);
+    bar.append(btn);
+  });
+}
+
+function renderPlaylistView() {
+  if (activePlaylist !== 'all' && !categories().includes(activePlaylist)) {
+    activePlaylist = 'all';
+  }
+  const currentList = visibleSongs();
+  const titleText = activePlaylist === 'all' ? 'Todas' : activePlaylist;
+
+  $('viewTitle').textContent = titleText;
+  $('viewDesc').textContent = `${currentList.length} ${currentList.length === 1 ? 'música' : 'músicas'}${activePlaylist === 'all' ? ' na sua biblioteca' : ' nesta playlist'}`;
+  $('listHeading').textContent = activePlaylist === 'all' ? 'Todas as músicas' : `Faixas · ${activePlaylist}`;
+  $('songCount').textContent = `${currentList.length} ${currentList.length === 1 ? 'faixa' : 'faixas'}`;
+
+  const heroCover = $('heroCover');
+  heroCover.innerHTML = '';
+  const firstCoverSong = currentList.find(s => s.cover);
+  if (firstCoverSong && coverUrl(firstCoverSong)) {
+    const img = document.createElement('img');
+    img.src = coverUrl(firstCoverSong);
+    img.alt = titleText;
+    heroCover.append(img);
+  } else {
+    heroCover.textContent = activePlaylist === 'all' ? '♫' : '▤';
+  }
+
+  renderQuickSwitcher();
+  renderSongs();
+}
+
+function renderAll() {
+  if (screenMode === 'playlist' && activePlaylist !== 'all' && !categories().includes(activePlaylist)) {
+    activePlaylist = 'all';
+  }
+
+  renderNav();
+
+  if (screenMode === 'library') {
+    $('libraryScreen').style.display = 'block';
+    $('playlistScreen').style.display = 'none';
+    $('crumbPath').textContent = 'SUA BIBLIOTECA / PLAYLISTS';
+    renderPlaylistRows();
+  } else {
+    $('libraryScreen').style.display = 'none';
+    $('playlistScreen').style.display = 'flex';
+    const label = activePlaylist === 'all' ? 'TODAS' : activePlaylist.toLocaleUpperCase('pt-BR');
+    $('crumbPath').textContent = `PLAYLIST / ${label}`;
+    renderPlaylistView();
+  }
+
+  if ($('manageModal').classList.contains('open')) {
+    renderManage();
+  }
+  if ($('statsModal').classList.contains('open')) {
+    renderStats();
+  }
+}
+
+function renderSongs() {
+  const list = visibleSongs();
+  const root = $('songList');
+  root.innerHTML = '';
+
+  if (!list.length) {
+    root.innerHTML = '<div class="empty">Nenhuma música habilitada nesta playlist.<br>Clique em <b>Adicionar</b> ou <b>Gerenciar</b> para incluir faixas.</div>';
+    return;
+  }
+
+  list.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'song-row' + (s._id === currentSongId ? ' current' : '');
+
+    const num = document.createElement('span');
+    num.className = 'song-num';
+    num.textContent = s._id === currentSongId ? '♫' : String(i + 1);
+
+    const img = document.createElement('img');
+    img.className = 'song-cover';
+    img.alt = '';
+    img.src = coverUrl(s);
+
+    const mainInfo = document.createElement('div');
+    mainInfo.className = 'song-main';
+    const tName = document.createElement('div');
+    tName.className = 'song-title';
+    tName.textContent = s.name;
+    const tSub = document.createElement('div');
+    tSub.className = 'song-sub';
+    tSub.textContent = s.artist;
+    mainInfo.append(tName, tSub);
+
+    const cats = document.createElement('span');
+    cats.className = 'song-album';
+    cats.textContent = (s.categories || []).join(', ');
+
+    const dur = document.createElement('span');
+    dur.className = 'song-dur';
+    dur.setAttribute('data-dur-id', s._id);
+    const knownDur = durationsMap.get(s._id);
+    dur.textContent = Number.isFinite(knownDur) ? fmt(knownDur) : '--:--';
+    if (!durationsMap.has(s._id)) probeDuration(s);
+
+    const play = document.createElement('button');
+    play.className = 'row-play';
+    play.textContent = '▶';
+    play.title = 'Tocar';
+    play.onclick = e => {
+      e.stopPropagation();
+      startSong(s);
+    };
+
+    row.append(num, img, mainInfo, cats, dur, play);
+    row.onclick = () => startSong(s);
+    root.append(row);
+  });
+}
+
+/* =========================================================
+   ALGORITMO INTELIGENTE DE PRÓXIMA MÚSICA
+========================================================= */
+function eligibleSongs() {
+  const inView = visibleSongs();
+  if (inView.length > 0) return inView;
+  return library.filter(s => s.enabled !== false);
+}
+
+function playlistSize(cat) {
+  return library.filter(s => s.enabled !== false && Array.isArray(s.categories) && s.categories.includes(cat)).length;
+}
+
+function pickNextSmartSong(currentSong) {
+  const eligible = eligibleSongs();
+  if (!eligible.length) return null;
+  if (eligible.length === 1) return eligible[0];
+
+  let unplayed = eligible.filter(s => s._id !== currentSong._id && !cyclePlayedIds.has(s._id));
+
+  if (!unplayed.length) {
+    cyclePlayedIds.clear();
+    cyclePlayedIds.add(currentSong._id);
+    unplayed = eligible.filter(s => s._id !== currentSong._id);
+  }
+
+  if (!unplayed.length) return eligible[0];
+
+  if (!smartShuffle) {
+    const idx = eligible.findIndex(s => s._id === currentSong._id);
+    for (let offset = 1; offset <= eligible.length; offset++) {
+      const candidate = eligible[(idx + offset) % eligible.length];
+      if (unplayed.some(u => u._id === candidate._id)) return candidate;
+    }
+    return unplayed[0];
+  }
+
+  const currentArtist = String(currentSong.artist || '').trim().toLowerCase();
+  const currentCats = new Set(Array.isArray(currentSong.categories) ? currentSong.categories : []);
+
+  const sameArtist = unplayed.filter(s => {
+    const a = String(s.artist || '').trim().toLowerCase();
+    return a && a !== 'desconhecido' && a === currentArtist;
+  });
+  if (sameArtist.length) {
+    return sameArtist[Math.floor(Math.random() * sameArtist.length)];
+  }
+
+  const sharedCandidates = [];
+  for (const s of unplayed) {
+    const sharedCats = (s.categories || []).filter(c => currentCats.has(c));
+    if (sharedCats.length > 0) {
+      const smallestPlaylistCount = Math.min(...sharedCats.map(c => playlistSize(c) || Infinity));
+      sharedCandidates.push({
+        song: s,
+        smallestPlaylistCount,
+        sharedCount: sharedCats.length
+      });
+    }
+  }
+
+  if (sharedCandidates.length) {
+    sharedCandidates.sort((a, b) =>
+      a.smallestPlaylistCount - b.smallestPlaylistCount ||
+      b.sharedCount - a.sharedCount
+    );
+    const bestSize = sharedCandidates[0].smallestPlaylistCount;
+    const topGroup = sharedCandidates.filter(c => c.smallestPlaylistCount === bestSize);
+    return topGroup[Math.floor(Math.random() * topGroup.length)].song;
+  }
+
+  return unplayed[Math.floor(Math.random() * unplayed.length)];
+}
+
+function startSong(song) {
+  if (!song) return;
+  cyclePlayedIds.clear();
+  playHistoryStack = [];
+  currentSongId = song._id;
+  cyclePlayedIds.add(song._id);
+
+  playSong(song);
+  const st = getStats(song);
+  st.selected++;
+  st.plays++;
+  persistStats();
+}
+
+function playSong(song) {
+  if (!song || !song.file) return;
+  if (currentObjectUrl) {
+    try { URL.revokeObjectURL(currentObjectUrl); } catch (_) {}
+  }
+  currentObjectUrl = URL.createObjectURL(song.file);
+  audio.src = currentObjectUrl;
+  audio.play().catch(() => {
+    $('playPause').textContent = '▶';
+  });
+  $('nowName').textContent = song.name;
+  $('nowArtist').textContent = song.artist;
+  $('playerCover').src = coverUrl(song);
+  $('playPause').textContent = 'Ⅱ';
+  if (screenMode === 'playlist') renderSongs();
+}
+
+function advanceSong() {
+  const current = library.find(s => s._id === currentSongId);
+  if (!current) {
+    const first = eligibleSongs()[0];
+    if (first) startSong(first);
+    return;
+  }
+
+  const next = pickNextSmartSong(current);
+  if (!next) return;
+
+  playHistoryStack.push(current._id);
+  currentSongId = next._id;
+  cyclePlayedIds.add(next._id);
+
+  playSong(next);
+  getStats(next).plays++;
+  persistStats();
+}
+
+function nextSong() {
+  if (!currentSongId) {
+    const first = eligibleSongs()[0];
+    if (first) startSong(first);
+    return;
+  }
+  const current = library.find(s => s._id === currentSongId);
+  if (current) {
+    getStats(current).skipped++;
+    persistStats();
+  }
+  advanceSong();
+}
+
+function prevSong() {
+  if (!audio.src) return;
+  if (audio.currentTime > 4 || !playHistoryStack.length) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+    return;
+  }
+  while (playHistoryStack.length) {
+    const prevId = playHistoryStack.pop();
+    const prev = library.find(s => s._id === prevId && s.enabled !== false);
+    if (prev) {
+      currentSongId = prev._id;
+      playSong(prev);
+      getStats(prev).plays++;
+      persistStats();
+      return;
+    }
+  }
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+}
+
+audio.onloadedmetadata = () => {
+  if (currentSongId && Number.isFinite(audio.duration) && audio.duration > 0) {
+    durationsMap.set(currentSongId, audio.duration);
+    const el = document.querySelector(`[data-dur-id="${CSS.escape(currentSongId)}"]`);
+    if (el) el.textContent = fmt(audio.duration);
+  }
+};
+
+audio.onended = () => {
+  if (currentSongId) {
+    const current = library.find(s => s._id === currentSongId);
+    if (current) {
+      getStats(current).completed++;
+      persistStats();
+    }
+  }
+  advanceSong();
+};
+
+audio.onplay = () => { $('playPause').textContent = 'Ⅱ'; };
+audio.onpause = () => { $('playPause').textContent = '▶'; };
+
+$('playPause').onclick = () => {
+  if (!audio.src) {
+    const first = visibleSongs()[0];
+    if (first) startSong(first);
+    return;
+  }
+  if (audio.paused) {
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+  }
+};
+
+$('nextBtn').onclick = nextSong;
+$('prevBtn').onclick = prevSong;
+$('backBtn').onclick = () => {
+  if (audio.src) audio.currentTime = Math.max(0, audio.currentTime - 10);
+};
+$('forwardBtn').onclick = () => {
+  if (audio.src && Number.isFinite(audio.duration)) {
+    audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+  }
+};
+
+$('playView').onclick = () => {
+  const list = visibleSongs();
+  if (list.length) startSong(list[0]);
+};
+
+$('playShuffleView').onclick = () => {
+  const list = visibleSongs();
+  if (!list.length) return;
+  const randomSong = list[Math.floor(Math.random() * list.length)];
+  startSong(randomSong);
+};
+
+$('shuffleBtn').onclick = () => {
+  smartShuffle = !smartShuffle;
+  $('shuffleBtn').classList.toggle('active', smartShuffle);
+  $('shuffleBtn').textContent = smartShuffle ? '⤨ Inteligente' : '→ Sequencial';
+};
+
+audio.ontimeupdate = () => {
+  const d = audio.duration || 0;
+  $('seek').value = d ? (audio.currentTime / d) * 1000 : 0;
+  $('elapsed').textContent = fmt(audio.currentTime);
+  $('duration').textContent = fmt(d);
+};
+
+$('seek').oninput = () => {
+  if (Number.isFinite(audio.duration) && audio.duration > 0) {
+    audio.currentTime = (Number($('seek').value) / 1000) * audio.duration;
+  }
+};
+
+$('volume').oninput = () => {
+  audio.volume = Number($('volume').value);
+};
+audio.volume = 0.85;
+
+/* =========================================================
+   EVENTOS DE NAVEGAÇÃO E MODAIS
+========================================================= */
+$('navHome').onclick = openLibraryScreen;
+$('navAll').onclick = () => openPlaylistScreen('all');
+$('backToLibraryBtn').onclick = openLibraryScreen;
+
+function openModal(id) {
+  $(id).classList.add('open');
+}
+
+function closeModal(id) {
+  $(id).classList.remove('open');
+}
+
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.onclick = () => closeModal(b.dataset.close);
+});
+
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+  m.addEventListener('click', e => {
+    if (e.target === m) closeModal(m.id);
+  });
+});
+
+function renderCategoryChips(containerId, inputId) {
+  const box = $(containerId);
+  box.innerHTML = '';
+  categories().forEach(cat => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = `+ ${cat}`;
+    chip.onclick = () => {
+      const input = $(inputId);
+      const current = input.value.split(',').map(x => x.trim()).filter(Boolean);
+      if (!current.some(x => x.toLowerCase() === cat.toLowerCase())) {
+        current.push(cat);
+        input.value = current.join(', ');
+      }
+    };
+    box.append(chip);
+  });
+}
+
+function openAddModal() {
+  renderCategoryChips('addCategoryChips', 'categoryInput');
+  if (screenMode === 'playlist' && activePlaylist !== 'all' && !$('categoryInput').value.trim()) {
+    $('categoryInput').value = activePlaylist;
+  }
+  openModal('addModal');
+}
+
+['addOpen', 'addTop', 'addInPlaylist', 'mobileAdd'].forEach(id => {
+  $(id).onclick = openAddModal;
+});
+
+['manageOpen', 'manageTop'].forEach(id => {
+  $(id).onclick = () => {
+    renderManage();
+    openModal('manageModal');
+  };
+});
+
+$('statsOpen').onclick = () => {
+  renderStats();
+  openModal('statsModal');
+};
+
+$('mobileMenuBtn').onclick = () => {
+  $('sidebar').classList.toggle('mobile-open');
+};
+
+$('addBtn').onclick = () => {
+  const file = $('fileInput').files[0];
+  if (!file) {
+    alert('Selecione um arquivo de áudio.');
+    return;
+  }
+  const cats = $('categoryInput').value.split(',').map(x => x.trim()).filter(Boolean);
+  const newSong = {
+    file,
+    cover: $('coverInput').files[0] || null,
+    name: $('nameInput').value.trim() || file.name.replace(/\.[^.]+$/, ''),
+    artist: $('artistInput').value.trim() || 'Desconhecido',
+    categories: cats.length ? cats : ['Geral'],
+    enabled: true
+  };
+  newSong._id = makeFallbackId(newSong, library.length);
+  library.push(newSong);
+  saveAll();
+
+  ['fileInput', 'coverInput', 'nameInput', 'artistInput', 'categoryInput'].forEach(id => {
+    $(id).value = '';
+  });
+  closeModal('addModal');
+  renderAll();
+};
+
+function removeSongAt(index) {
+  const target = library[index];
+  if (!target) return;
+  if (!confirm(`Remover "${target.name}" da biblioteca?`)) return;
+
+  const removed = library.splice(index, 1)[0];
+  durationsMap.delete(removed._id);
+  if (removed._id === currentSongId) {
+    audio.pause();
+    audio.removeAttribute('src');
+    currentSongId = null;
+    playHistoryStack = [];
+    cyclePlayedIds.clear();
+    $('nowName').textContent = 'Nada tocando';
+    $('nowArtist').textContent = 'Escolha uma música';
+    $('playerCover').src = '';
+    $('playPause').textContent = '▶';
+    $('elapsed').textContent = '0:00';
+    $('duration').textContent = '0:00';
+    $('seek').value = 0;
+  }
+  delete stats[removed._id];
+  persistStats();
+  saveAll();
+  renderAll();
+}
+
+function renderManage() {
+  const root = $('manageList');
+  $('manageCount').textContent = `${library.length} ${library.length === 1 ? 'faixa' : 'faixas'}`;
+  root.innerHTML = '';
+
+  if (!library.length) {
+    root.innerHTML = '<div class="empty">Nenhuma música cadastrada ainda.<br>Adicione faixas ou importe um backup ZIP acima.</div>';
+    return;
+  }
+
+  library.forEach((s, i) => {
+    const item = document.createElement('div');
+    item.className = 'manage-item' + (s.enabled === false ? ' disabled-song' : '');
+
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = coverUrl(s);
+
+    const info = document.createElement('div');
+    info.className = 'grow';
+    const name = document.createElement('strong');
+    name.textContent = s.name;
+    const sub = document.createElement('small');
+    sub.textContent = `${s.artist} · ${(s.categories || []).join(', ')}`;
+    info.append(name, sub);
+
+    const actions = document.createElement('div');
+    actions.className = 'manage-actions';
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'toggle-pill' + (s.enabled !== false ? ' on' : '');
+    toggle.textContent = s.enabled !== false ? 'Ativa' : 'Oculta';
+    toggle.title = 'Habilitar ou desabilitar música';
+    toggle.onclick = () => {
+      s.enabled = s.enabled === false;
+      saveAll();
+      renderAll();
+    };
+
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'edit-icon';
+    edit.textContent = '✎';
+    edit.title = 'Editar música';
+    edit.onclick = () => openEdit(i);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del-icon';
+    del.textContent = '🗑';
+    del.title = 'Remover música';
+    del.onclick = () => removeSongAt(i);
+
+    actions.append(toggle, edit, del);
+    item.append(img, info, actions);
+    root.append(item);
+  });
+}
+
+function openEdit(i) {
+  editingIndex = i;
+  const s = library[i];
+  if (!s) return;
+  $('editName').value = s.name;
+  $('editArtist').value = s.artist;
+  $('editCategory').value = (s.categories || []).join(', ');
+  $('editCover').value = '';
+  renderCategoryChips('editCategoryChips', 'editCategory');
+  closeModal('manageModal');
+  openModal('editModal');
+}
+
+$('saveEditBtn').onclick = () => {
+  const s = library[editingIndex];
+  if (!s) return;
+  s.name = $('editName').value.trim() || s.name;
+  s.artist = $('editArtist').value.trim() || 'Desconhecido';
+  const cats = $('editCategory').value.split(',').map(x => x.trim()).filter(Boolean);
+  s.categories = cats.length ? cats : ['Geral'];
+  if ($('editCover').files[0]) {
+    s.cover = $('editCover').files[0];
+    coverUrls.delete(s);
+  }
+  saveAll();
+  closeModal('editModal');
+  renderAll();
+  renderManage();
+  openModal('manageModal');
+};
+
+$('deleteBtn').onclick = () => {
+  if (editingIndex === null) return;
+  removeSongAt(editingIndex);
+  editingIndex = null;
+  closeModal('editModal');
+  renderManage();
+  openModal('manageModal');
+};
+
+function renderStats() {
+  const total = { selected: 0, plays: 0, completed: 0, skipped: 0 };
+  library.forEach(s => {
+    const x = getStats(s);
+    total.selected += x.selected || 0;
+    total.plays += x.plays || 0;
+    total.completed += x.completed || 0;
+    total.skipped += x.skipped || 0;
+  });
+
+  $('statsContent').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><b>${total.selected}</b><span>Selecionadas</span></div>
+      <div class="stat-card"><b>${total.plays}</b><span>Reproduções</span></div>
+      <div class="stat-card"><b>${total.completed}</b><span>Concluídas</span></div>
+      <div class="stat-card"><b>${total.skipped}</b><span>Puladas</span></div>
+    </div>
+    <div class="section-head"><h2>Por música</h2></div>
+  `;
+
+  if (!library.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Nenhuma música cadastrada para exibir estatísticas.';
+    $('statsContent').append(empty);
+    return;
+  }
+
+  const table = document.createElement('table');
+  table.className = 'stats-table';
+  table.innerHTML = '<thead><tr><th>Música</th><th>Sel.</th><th>Rep.</th><th>Conc.</th><th>Pul.</th></tr></thead>';
+  const body = document.createElement('tbody');
+
+  library.forEach(s => {
+    const x = getStats(s);
+    const tr = document.createElement('tr');
+    [`${s.name} — ${s.artist}`, x.selected, x.plays, x.completed, x.skipped].forEach(v => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.append(td);
+    });
+    body.append(tr);
+  });
+
+  table.append(body);
+  $('statsContent').append(table);
+}
+
+/* =========================================================
+   BACKUP ZIP — EXPORTAÇÃO E IMPORTAÇÃO COMPLETAS
+========================================================= */
+async function ensureJSZip() {
+  if (window.JSZip) return window.JSZip;
+  const urls = [
+    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+  ];
+  for (const url of urls) {
+    try {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = url;
+        script.async = true;
+        script.onload = () => (window.JSZip ? resolve() : reject(new Error('JSZip indisponível')));
+        script.onerror = () => reject(new Error('Falha ao carregar ' + url));
+        document.head.appendChild(script);
+      });
+      if (window.JSZip) return window.JSZip;
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+  throw new Error('Não foi possível carregar o suporte a ZIP. Verifique sua conexão com a internet.');
+}
+
+function safeZipName(name) {
+  return String(name || 'arquivo')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w.-]+/g, '_')
+    .replace(/^\.+/, '') || 'arquivo';
+}
+
+function inferMimeFromFilename(filename, kind) {
+  const ext = String(filename || '').split('.').pop().toLowerCase();
+  if (kind === 'audio') {
+    const map = {
+      mp3: 'audio/mpeg',
+      m4a: 'audio/mp4',
+      aac: 'audio/aac',
+      ogg: 'audio/ogg',
+      opus: 'audio/opus',
+      wav: 'audio/wav',
+      flac: 'audio/flac',
+      webm: 'audio/webm'
+    };
+    return map[ext] || 'audio/mpeg';
+  }
+  const imgMap = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    gif: 'image/gif',
+    svg: 'image/svg+xml'
+  };
+  return imgMap[ext] || 'image/jpeg';
+}
+
+function extFromMime(mime, fallback) {
+  const m = String(mime || '').toLowerCase();
+  if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
+  if (m.includes('mp4') || m.includes('m4a')) return 'm4a';
+  if (m.includes('ogg')) return 'ogg';
+  if (m.includes('wav')) return 'wav';
+  if (m.includes('flac')) return 'flac';
+  if (m.includes('webm')) return 'webm';
+  if (m.includes('png')) return 'png';
+  if (m.includes('webp')) return 'webp';
+  if (m.includes('gif')) return 'gif';
+  if (m.includes('jpeg') || m.includes('jpg')) return 'jpg';
+  return fallback;
+}
+
+$('exportBtn').addEventListener('click', async () => {
+  const btn = $('exportBtn');
+  const oldHtml = btn.innerHTML;
+  try {
+    if (!library.length) {
+      alert('Sua biblioteca está vazia. Adicione músicas antes de exportar.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Gerando ZIP…';
+
+    const JSZipLib = await ensureJSZip();
+    const zip = new JSZipLib();
+    const metaSongs = [];
+
+    for (let i = 0; i < library.length; i++) {
+      const song = library[i];
+      const audioOrigName = song.file?.name || `${safeZipName(song.name)}.${extFromMime(song.file?.type, 'mp3')}`;
+      const coverOrigName = song.cover?.name || `capa_${i}.${extFromMime(song.cover?.type, 'jpg')}`;
+
+      const entry = {
+        name: song.name || audioOrigName,
+        artist: song.artist || 'Desconhecido',
+        categories: Array.isArray(song.categories) && song.categories.length ? song.categories : ['Geral'],
+        enabled: song.enabled !== false,
+        audioFilename: null,
+        audioOriginalName: audioOrigName,
+        audioType: song.file?.type || inferMimeFromFilename(audioOrigName, 'audio'),
+        coverFilename: null,
+        coverOriginalName: song.cover ? coverOrigName : null,
+        coverType: song.cover ? (song.cover.type || inferMimeFromFilename(coverOrigName, 'image')) : ''
+      };
+
+      if (song.file instanceof Blob) {
+        entry.audioFilename = `musicas/${i}_${safeZipName(audioOrigName)}`;
+        zip.file(entry.audioFilename, song.file);
+      }
+
+      if (song.cover instanceof Blob) {
+        entry.coverFilename = `capas/${i}_${safeZipName(coverOrigName)}`;
+        zip.file(entry.coverFilename, song.cover);
+      }
+
+      metaSongs.push(entry);
+    }
+
+    zip.file('metadata.json', JSON.stringify({
+      format: 'minha-playlist',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      songs: metaSongs
+    }, null, 2));
+
+    const zipBlob = await zip.generateAsync({
+      type: 'blob',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 5 }
+    });
+
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'minha_playlist_backup.zip';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 30000);
+  } catch (err) {
+    console.error('Erro ao exportar ZIP:', err);
+    alert('Falha ao exportar ZIP: ' + (err?.message || 'erro inesperado.'));
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+  }
+});
+
+$('importBtn').addEventListener('click', () => {
+  const picker = $('importFile');
+  picker.value = '';
+  picker.click();
+});
+
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const btn = $('importBtn');
+  const oldHtml = btn.innerHTML;
+
+  try {
+    btn.disabled = true;
+    btn.textContent = 'Importando…';
+
+    const JSZipLib = await ensureJSZip();
+    const zip = await JSZipLib.loadAsync(file);
+    const metadataFile = zip.file('metadata.json');
+
+    if (!metadataFile) {
+      throw new Error('Este arquivo ZIP não contém metadata.json. Selecione um backup válido gerado pelo aplicativo.');
+    }
+
+    const parsed = JSON.parse(await metadataFile.async('text'));
+    const rawItems = Array.isArray(parsed) ? parsed : parsed?.songs;
+
+    if (!Array.isArray(rawItems)) {
+      throw new Error('A estrutura do arquivo metadata.json está inválida.');
+    }
+
+    const imported = [];
+    for (const item of rawItems) {
+      if (!item || typeof item !== 'object') continue;
+
+      let audioFile = null;
+      let coverFile = null;
+
+      if (item.audioFilename) {
+        const zAudio = zip.file(item.audioFilename);
+        if (zAudio) {
+          const blob = await zAudio.async('blob');
+          const origAudioName = item.audioOriginalName || item.audioFilename.split('/').pop() || 'audio.mp3';
+          const mime = item.audioType || blob.type || inferMimeFromFilename(origAudioName, 'audio');
+          audioFile = new File([blob], origAudioName, { type: mime });
+        }
+      }
+
+      if (item.coverFilename) {
+        const zCover = zip.file(item.coverFilename);
+        if (zCover) {
+          const blob = await zCover.async('blob');
+          const origCoverName = item.coverOriginalName || item.coverFilename.split('/').pop() || 'capa.jpg';
+          const coverMime = item.coverType || blob.type || inferMimeFromFilename(origCoverName, 'image');
+          coverFile = new File([blob], origCoverName, { type: coverMime });
+        }
+      }
+
+      if (!audioFile) continue;
+
+      const cats = Array.isArray(item.categories) && item.categories.length
+        ? item.categories.map(c => String(c).trim()).filter(Boolean)
+        : ['Geral'];
+
+      imported.push({
+        file: audioFile,
+        cover: coverFile,
+        name: String(item.name || audioFile.name).trim(),
+        artist: String(item.artist || 'Desconhecido').trim(),
+        categories: cats.length ? cats : ['Geral'],
+        enabled: item.enabled !== false
+      });
+    }
+
+    if (!imported.length) {
+      throw new Error('Nenhuma música válida foi encontrada dentro deste arquivo ZIP.');
+    }
+
+    let mergeMode = true;
+    if (library.length > 0) {
+      mergeMode = confirm(
+        `Foram encontradas ${imported.length} música(s) no backup.\n\n` +
+        `Clique em [OK] para MESCLAR com sua biblioteca atual (evitando duplicatas).\n` +
+        `Clique em [Cancelar] para SUBSTITUIR toda a biblioteca atual.`
+      );
+    }
+
+    let addedCount = 0;
+    let skippedDupes = 0;
+
+    if (!mergeMode) {
+      library.length = 0;
+      durationsMap.clear();
+      imported.forEach((song, idx) => {
+        song._id = makeFallbackId(song, idx);
+        library.push(song);
+        addedCount++;
+      });
+    } else {
+      const existingKeys = new Set(
+        library.map(s => `${String(s.name).trim().toLowerCase()}|${String(s.artist).trim().toLowerCase()}|${s.file?.size || 0}`)
+      );
+      imported.forEach(song => {
+        const key = `${String(song.name).trim().toLowerCase()}|${String(song.artist).trim().toLowerCase()}|${song.file?.size || 0}`;
+        if (existingKeys.has(key)) {
+          skippedDupes++;
+          return;
+        }
+        existingKeys.add(key);
+        song._id = makeFallbackId(song, library.length);
+        library.push(song);
+        addedCount++;
+      });
+    }
+
+    saveAll();
+    renderAll();
+
+    const dupeMsg = skippedDupes > 0 ? ` (${skippedDupes} duplicada(s) ignorada(s))` : '';
+    alert(`Importação concluída: ${addedCount} música(s) adicionada(s)${dupeMsg}.`);
+  } catch (err) {
+    console.error('Erro ao importar ZIP:', err);
+    alert('Falha ao importar ZIP: ' + (err?.message || 'arquivo inválido ou corrompido.'));
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+    e.target.value = '';
+  }
+});
+</script>
+</body>
+</html>
